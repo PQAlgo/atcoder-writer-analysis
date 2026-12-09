@@ -203,8 +203,7 @@ analyzeButton.addEventListener("click", async () => {
         );
 
         minContestsInput.max = String(maxContests);
-        minContestsInput.value = String(Math.min(10, maxContests));
-
+        minContestsInput.value = "1";
         resultsSection.hidden = false;
 
         statusText.textContent =
