@@ -1,111 +1,225 @@
 
+
 <!DOCTYPE html>
+
 <html lang="ja">
+
 <head>
+
     <meta charset="UTF-8">
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>AtCoder Writer Analysis</title>
+
     <link rel="stylesheet" href="./style.css">
+
 </head>
+
 <body>
-    <header class="header">
-        <div class="container">
-            <h1>AtCoder Writer Analysis</h1>
-            <p>Writerごとに、自分のレート変化を分析します。</p>
-        </div>
-    </header>
 
     <main class="container">
+
+        <header>
+
+            <h1>AtCoder Writer Analysis</h1>
+
+            <p>Writerごとに、自分のレート変化を分析します。</p>
+
+        </header>
+
         <section class="panel">
+
             <h2>データ読み込み</h2>
 
-            <label for="username">
-                AtCoderユーザー名
-                <input
-                    type="text"
-                    id="username"
-                    placeholder="例: lp_ql"
-                    autocomplete="off"
-                >
-            </label>
+            <div class="input-group">
 
-            <label for="recentContests">
-                分析対象のコンテスト数（0で全期間）
+                <label for="username">AtCoderユーザー名</label>
+
                 <input
-                    type="number"
-                    id="recentContests"
-                    min="0"
-                    value="20"
+
+                    type="text"
+
+                    id="username"
+
+                    placeholder="例: lp_ql"
+
                 >
-            </label>
+
+            </div>
+
+            <div class="input-group">
+
+                <label for="recentContests">
+
+                    分析対象のコンテスト数（0で全期間）
+
+                </label>
+
+                <input
+
+                    type="number"
+
+                    id="recentContests"
+
+                    min="0"
+
+                    value="0"
+
+                >
+
+            </div>
 
             <button id="analyzeButton">分析する</button>
 
-            <p id="status">
-                AtCoderユーザー名を入力してください。
-            </p>
+            <p id="status">AtCoderユーザー名を入力してください。</p>
+
         </section>
 
         <section id="resultsSection" hidden>
+
             <section class="panel">
+
                 <h2>集計条件</h2>
 
-                <div class="filters">
-                    <label for="minContests">
-                        最低コンテスト数
-                        <input
-                            type="number"
-                            id="minContests"
-                            min="1"
-                            value="1"
-                        >
-                    </label>
+                <div class="controls">
 
-                    <label for="sortBy">
-                        並び替え
+                    <div class="input-group">
+
+                        <label for="minContests">最低コンテスト数</label>
+
+                        <input
+
+                            type="number"
+
+                            id="minContests"
+
+                            min="1"
+
+                            value="1"
+
+                        >
+
+                    </div>
+
+                    <div class="input-group">
+
+                        <label for="sortBy">並び替え</label>
+
                         <select id="sortBy">
-                            <option value="average">
-                                平均レート変化（小さい順）
-                            </option>
-                            <option value="lossRate">
-                                Loss率（高い順）
-                            </option>
-                            <option value="count">
-                                コンテスト数（多い順）
-                            </option>
-                            <option value="total">
-                                合計レート変化（小さい順）
-                            </option>
+
+                            <option value="average">平均変化（昇順）</option>
+
+                            <option value="lossRate">Loss率（降順）</option>
+
+                            <option value="count">参加数（降順）</option>
+
+                            <option value="total">合計変化（昇順）</option>
+
                         </select>
-                    </label>
+
+                    </div>
+
                 </div>
+
             </section>
 
             <section class="panel">
+
                 <h2>Writer別の集計結果</h2>
 
                 <p id="resultSummary"></p>
 
                 <div class="table-wrapper">
+
                     <table>
+
                         <thead>
+
                             <tr>
+
                                 <th>Writer</th>
+
                                 <th>Contest</th>
+
                                 <th>Loss</th>
+
                                 <th>Loss率</th>
+
                                 <th>平均変化</th>
+
                                 <th>合計変化</th>
+
                             </tr>
+
                         </thead>
 
                         <tbody id="resultTable"></tbody>
+
                     </table>
+
                 </div>
+
             </section>
+
+            <section id="writerDetailSection" class="panel" hidden>
+
+                <div class="detail-header">
+
+                    <div>
+
+                        <h2 id="writerDetailTitle">Writerの詳細</h2>
+
+                        <p id="writerDetailSummary"></p>
+
+                    </div>
+
+                    <button
+
+                        id="closeDetailButton"
+
+                        class="secondary-button"
+
+                        type="button"
+
+                    >
+
+                        閉じる
+
+                    </button>
+
+                </div>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th>コンテスト</th>
+
+                                <th>開催ID</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="writerContestTable"></tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
         </section>
+
     </main>
 
     <script type="module" src="./app.js"></script>
+
 </body>
+
 </html>
