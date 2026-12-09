@@ -12,6 +12,7 @@
         <header>
             <h1>AtCoder Writer Analysis</h1>
             <p>Writerごとに、自分のレート変化を分析します。</p>
+            <p class="unofficial-label">非公式サービス</p>
         </header>
 
         <section class="panel">
@@ -120,6 +121,69 @@
             </section>
         </section>
     </main>
+
+    <footer class="site-footer">
+        <details>
+            <summary>このサイトについて</summary>
+
+            <div class="footer-content">
+                <h3>非公式サービスについて</h3>
+                <p>
+                    本サイトはAtCoderの非公式サービスです。
+                    AtCoderおよびその運営とは一切関係ありません。
+                </p>
+
+                <h3>免責事項</h3>
+                <ul>
+                    <li>本サイトの分析結果は参考値であり、正確性や完全性を保証するものではありません。</li>
+                    <li>データの取得状況や分析方法によって、実際の結果と異なる場合があります。</li>
+                    <li>本サイトの利用によって生じたいかなる損害についても、開発者は責任を負いません。</li>
+                </ul>
+
+                <h3>データの取得元</h3>
+                <ul>
+                    <li>
+                        レート履歴：
+                        <a href="https://kenkoooo.com/atcoder/"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            AtCoder Problems
+                        </a>
+                        のProxy API
+                    </li>
+                    <li>
+                        Writer情報：
+                        <a href="https://github.com/PQAlgo/atcoder-writer-analysis/blob/main/writers.csv"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            本サイトのwriters.csv
+                        </a>
+                    </li>
+                </ul>
+
+                <h3>分析方法</h3>
+                <p>
+                    取得したレート履歴とWriter情報をもとに、
+                    Rust/WASMによる独自の分析を行っています。
+                </p>
+
+                <h3>お問い合わせ・不具合報告</h3>
+                <p>
+                    不具合の報告や改善要望は
+                    <a href="https://github.com/PQAlgo/atcoder-writer-analysis/issues"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        GitHub Issues
+                    </a>
+                    までお願いします。
+                </p>
+            </div>
+        </details>
+
+        <p class="copyright">
+            © 2026 AtCoder Writer Analysis
+        </p>
+    </footer>
 
     <script type="module" src="./app.js"></script>
 </body>
