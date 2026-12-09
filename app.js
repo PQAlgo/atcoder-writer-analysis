@@ -1,7 +1,7 @@
+
 import init, { analyze } from "./pkg/atcoder_writer_analysis.js";
 
-const ratingFile = document.getElementById("ratingFile");
-const writersFile = document.getElementById("writersFile");
+const usernameInput = document.getElementById("username");
 const analyzeButton = document.getElementById("analyzeButton");
 const statusText = document.getElementById("status");
 const resultsSection = document.getElementById("resultsSection");
@@ -11,15 +11,16 @@ const minContestsInput = document.getElementById("minContests");
 const sortBySelect = document.getElementById("sortBy");
 const downloadButton = document.getElementById("downloadButton");
 
+const WRITERS_URL =
+    "https://raw.githubusercontent.com/PQAlgo/atcoder-writer-analysis/main/writers.csv";
+
+const RATING_API_URL =
+    "https://kenkoooo.com/atcoder/proxy/users/";
+
 let allResults = [];
 let filteredResults = [];
 
-function updateButton() {
-    analyzeButton.disabled = !(ratingFile.files.length && writersFile.files.length);
-}
-
-ratingFile.addEventListener("change", updateButton);
-writersFile.addEventListener("change", updateButton);
+let wasmInitialized = false;
 
 function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (char) => ({
@@ -33,6 +34,39 @@ function escapeHtml(value) {
 
 function formatNumber(value) {
     return Number(value).toFixed(2);
+}
+
+async function fetchJson(url) {
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error(`データ取得に失敗しました（HTTP ${response.status}）`);
+    }
+
+    return await response.json();
+}
+
+async function fetchText(url) {
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error(`データ取得に失敗しました（HTTP ${response.status}）`);
+    }
+
+    return await response.text();
+}
+
+async function fetchRatingHistory(username) {
+    const url =
+        `${RATING_API_URL}${encodeURIComponent(username)}/history/json`;
+
+    const data = await fetchJson(url);
+
+    if (!Array.isArray(data)) {
+        throw new Error("レート履歴の形式が正しくありません。");
+    }
+
+    return data;
 }
 
 function renderResults() {
@@ -80,24 +114,50 @@ function renderResults() {
 }
 
 analyzeButton.addEventListener("click", async () => {
+    const username = usernameInput.value.trim();
+
+    if (!username) {
+        statusText.textContent = "AtCoderユーザー名を入力してください。";
+        return;
+    }
+
     try {
-        statusText.textContent = "ファイルを読み込んでいます…";
         analyzeButton.disabled = true;
+        resultsSection.hidden = true;
 
-        const ratingText = await ratingFile.files[0].text();
-        const writersText = await writersFile.files[0].text();
+        statusText.textContent = "レート履歴を取得しています…";
 
-        // RustのWebAssemblyを初期化
-        await init();
+        // ユーザーのレート履歴とWriter情報を取得
+        const [ratingHistory, writersText] = await Promise.all([
+            fetchRatingHistory(username),
+            fetchText(WRITERS_URL),
+        ]);
+
+        if (ratingHistory.length === 0) {
+            throw new Error(
+                "レート履歴が見つかりません。ユーザー名を確認してください。"
+            );
+        }
+
+        statusText.textContent = "分析しています…";
+
+        // WebAssemblyを初期化
+        if (!wasmInitialized) {
+            await init();
+            wasmInitialized = true;
+        }
 
         // Rust側で集計
-        const resultJson = analyze(ratingText, writersText);
+        const resultJson = analyze(
+            JSON.stringify(ratingHistory),
+            writersText
+        );
+
         allResults = JSON.parse(resultJson);
 
         if (allResults.length === 0) {
             statusText.textContent =
-                "一致するコンテストがありません。CSVの列名やコンテストIDを確認してください。";
-            resultsSection.hidden = true;
+                "一致するコンテストがありません。";
             return;
         }
 
@@ -109,19 +169,33 @@ analyzeButton.addEventListener("click", async () => {
         minContestsInput.value = String(Math.min(10, maxContests));
 
         resultsSection.hidden = false;
-        statusText.textContent = "分析が完了しました。";
+        statusText.textContent =
+            `${username} の分析が完了しました。`;
+
         renderResults();
+
     } catch (error) {
         console.error(error);
-        statusText.textContent = `エラー: ${error.message ?? error}`;
-        resultsSection.hidden = true;
+
+        statusText.textContent =
+            `エラー: ${error.message ?? error}`;
+
     } finally {
-        updateButton();
+        analyzeButton.disabled = false;
     }
 });
 
-minContestsInput.addEventListener("input", renderResults);
-sortBySelect.addEventListener("change", renderResults);
+minContestsInput.addEventListener("input", () => {
+    if (allResults.length > 0) {
+        renderResults();
+    }
+});
+
+sortBySelect.addEventListener("change", () => {
+    if (allResults.length > 0) {
+        renderResults();
+    }
+});
 
 downloadButton.addEventListener("click", () => {
     const headers = [
