@@ -1,181 +1,126 @@
 
-
 <!DOCTYPE html>
-
 <html lang="ja">
-
 <head>
-
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>AtCoder Writer Analysis</title>
-
     <link rel="stylesheet" href="./style.css">
-
 </head>
-
 <body>
+    <main class="container">
+        <header>
+            <h1>AtCoder Writer Analysis</h1>
+            <p>Writerごとに、自分のレート変化を分析します。</p>
+        </header>
 
-    <main>
+        <section class="panel">
+            <h2>データ読み込み</h2>
 
-        <h1>AtCoder Writer Analysis</h1>
-
-        <section>
-
-            <div>
-
-                <label for="username">AtCoder username</label>
-
+            <div class="input-group">
+                <label for="username">AtCoderユーザー名</label>
                 <input
-
                     type="text"
-
                     id="username"
-
-                    placeholder="ユーザー名"
-
+                    placeholder="例: lp_ql"
                 >
-
             </div>
 
-            <div>
-
-                <label for="recentContests">直近何コンテストを分析するか（0で全件）</label>
-
+            <div class="input-group">
+                <label for="recentContests">
+                    分析対象のコンテスト数（0で全期間）
+                </label>
                 <input
-
                     type="number"
-
                     id="recentContests"
-
                     min="0"
-
-                    value="20"
-
+                    value="0"
                 >
-
             </div>
 
             <button id="analyzeButton">分析する</button>
-
-            <p id="status"></p>
-
+            <p id="status">AtCoderユーザー名を入力してください。</p>
         </section>
 
         <section id="resultsSection" hidden>
+            <section class="panel">
+                <h2>集計条件</h2>
 
-            <h2>分析結果</h2>
+                <div class="controls">
+                    <div class="input-group">
+                        <label for="minContests">最低コンテスト数</label>
+                        <input
+                            type="number"
+                            id="minContests"
+                            min="1"
+                            value="1"
+                        >
+                    </div>
 
-            <p id="resultSummary"></p>
+                    <div class="input-group">
+                        <label for="sortBy">並び替え</label>
+                        <select id="sortBy">
+                            <option value="average">平均変化（昇順）</option>
+                            <option value="winRate">勝率（降順）</option>
+                            <option value="count">参加数（降順）</option>
+                            <option value="total">合計変化（昇順）</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
 
-            <div>
+            <section class="panel">
+                <h2>Writer別の集計結果</h2>
+                <p id="resultSummary"></p>
 
-                <label for="minContests">最低コンテスト数</label>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Writer</th>
+                                <th>Contest</th>
+                                <th>勝ち数</th>
+                                <th>勝率</th>
+                                <th>平均変化</th>
+                                <th>合計変化</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultTable"></tbody>
+                    </table>
+                </div>
+            </section>
 
-                <input
+            <section id="writerDetailSection" class="panel" hidden>
+                <div class="detail-header">
+                    <div>
+                        <h2 id="writerDetailTitle">Writerの詳細</h2>
+                        <p id="writerDetailSummary"></p>
+                    </div>
+                    <button
+                        id="closeDetailButton"
+                        class="secondary-button"
+                        type="button"
+                    >
+                        閉じる
+                    </button>
+                </div>
 
-                    type="number"
-
-                    id="minContests"
-
-                    min="0"
-
-                    value="0"
-
-                >
-
-            </div>
-
-            <div>
-
-                <label for="sortBy">並び替え</label>
-
-                <select id="sortBy">
-
-                    <option value="average">平均変化（降順）</option>
-
-                    <option value="winRate">勝率（降順）</option>
-
-                    <option value="count">コンテスト数（降順）</option>
-
-                    <option value="total">合計変化（降順）</option>
-
-                </select>
-
-            </div>
-
-            <div class="table-container">
-
-                <table>
-
-                    <thead>
-
-                        <tr>
-
-                            <th>Writer</th>
-
-                            <th>Contest</th>
-
-                            <th>勝ち数</th>
-
-                            <th>勝率</th>
-
-                            <th>平均変化</th>
-
-                            <th>合計変化</th>
-
-                        </tr>
-
-                    </thead>
-
-                    <tbody id="resultTable"></tbody>
-
-                </table>
-
-            </div>
-
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>コンテスト</th>
+                                <th>開催ID</th>
+                                <th>レート増減</th>
+                            </tr>
+                        </thead>
+                        <tbody id="writerContestTable"></tbody>
+                    </table>
+                </div>
+            </section>
         </section>
-
-        <section id="writerDetailSection" hidden>
-
-            <h2 id="writerDetailTitle"></h2>
-
-            <p id="writerDetailSummary"></p>
-
-            <button id="closeWriterDetail">閉じる</button>
-
-            <div class="table-container">
-
-                <table>
-
-                    <thead>
-
-                        <tr>
-
-                            <th>Contest</th>
-
-                            <th>ID</th>
-
-                            <th>レート増減</th>
-
-                        </tr>
-
-                    </thead>
-
-                    <tbody id="writerContestTable"></tbody>
-
-                </table>
-
-            </div>
-
-        </section>
-
     </main>
 
     <script type="module" src="./app.js"></script>
-
 </body>
-
 </html>
