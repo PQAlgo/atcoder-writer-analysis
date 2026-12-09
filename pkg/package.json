@@ -1,0 +1,15 @@
+{
+  "name": "atcoder-writer-analysis",
+  "type": "module",
+  "version": "0.1.0",
+  "files": [
+    "atcoder_writer_analysis_bg.wasm",
+    "atcoder_writer_analysis.js",
+    "atcoder_writer_analysis.d.ts"
+  ],
+  "main": "atcoder_writer_analysis.js",
+  "types": "atcoder_writer_analysis.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}
