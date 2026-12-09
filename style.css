@@ -1,0 +1,151 @@
+:root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #202124;
+    background: #f4f6f8;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+}
+
+.header {
+    background: #263c5a;
+    color: white;
+    padding: 28px 0;
+}
+
+.container {
+    width: min(1100px, 92%);
+    margin: 0 auto;
+}
+
+h1 {
+    margin: 0 0 8px;
+    font-size: 28px;
+}
+
+.header p {
+    margin: 0;
+    color: #dce5f1;
+}
+
+main {
+    padding: 24px 0 48px;
+}
+
+.panel {
+    background: white;
+    border: 1px solid #dfe3e8;
+    border-radius: 10px;
+    padding: 22px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px #00000008;
+}
+
+h2 {
+    margin: 0 0 18px;
+    font-size: 20px;
+}
+
+label {
+    display: block;
+    margin-bottom: 16px;
+    font-weight: 600;
+}
+
+input,
+select {
+    display: block;
+    width: 100%;
+    max-width: 420px;
+    margin-top: 8px;
+    padding: 10px;
+    border: 1px solid #c9ced6;
+    border-radius: 6px;
+    background: white;
+    font: inherit;
+}
+
+button {
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 6px;
+    background: #315d9b;
+    color: white;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #244879;
+}
+
+button:disabled {
+    background: #aeb7c3;
+    cursor: not-allowed;
+}
+
+.status {
+    color: #596579;
+    margin-bottom: 0;
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+}
+
+.filters label {
+    min-width: 220px;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+}
+
+th,
+td {
+    padding: 11px 13px;
+    border-bottom: 1px solid #e5e8ec;
+    text-align: right;
+}
+
+th {
+    background: #f1f4f8;
+    font-weight: 700;
+}
+
+th:first-child,
+td:first-child {
+    text-align: left;
+}
+
+tbody tr:hover {
+    background: #f8fafc;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 600px) {
+    .panel {
+        padding: 16px;
+    }
+
+    h1 {
+        font-size: 23px;
+    }
+}
