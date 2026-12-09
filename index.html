@@ -17,18 +17,33 @@
 
     <main class="container">
         <section class="panel">
-            <h2>ユーザー情報</h2>
+            <h2>データ読み込み</h2>
 
-            <label for="username">AtCoderユーザー名</label>
-            <input
-                type="text"
-                id="username"
-                placeholder="例: chokudai"
-                autocomplete="off"
-            >
+            <label for="username">
+                AtCoderユーザー名
+                <input
+                    type="text"
+                    id="username"
+                    placeholder="例: lp_ql"
+                    autocomplete="off"
+                >
+            </label>
+
+            <label for="recentContests">
+                分析対象のコンテスト数（0で全期間）
+                <input
+                    type="number"
+                    id="recentContests"
+                    min="0"
+                    value="20"
+                >
+            </label>
 
             <button id="analyzeButton">分析する</button>
-            <p id="status">AtCoderユーザー名を入力してください。</p>
+
+            <p id="status">
+                AtCoderユーザー名を入力してください。
+            </p>
         </section>
 
         <section id="resultsSection" hidden>
@@ -36,27 +51,39 @@
                 <h2>集計条件</h2>
 
                 <div class="filters">
-                    <label>
+                    <label for="minContests">
                         最低コンテスト数
-                        <input type="number" id="minContests" min="1" value="1">
+                        <input
+                            type="number"
+                            id="minContests"
+                            min="1"
+                            value="1"
+                        >
                     </label>
 
-                    <label>
+                    <label for="sortBy">
                         並び替え
                         <select id="sortBy">
-                            <option value="average">平均レート変化（小さい順）</option>
-                            <option value="lossRate">Loss率（高い順）</option>
-                            <option value="count">コンテスト数（多い順）</option>
-                            <option value="total">合計レート変化（小さい順）</option>
+                            <option value="average">
+                                平均レート変化（小さい順）
+                            </option>
+                            <option value="lossRate">
+                                Loss率（高い順）
+                            </option>
+                            <option value="count">
+                                コンテスト数（多い順）
+                            </option>
+                            <option value="total">
+                                合計レート変化（小さい順）
+                            </option>
                         </select>
                     </label>
                 </div>
-
-                <button id="downloadButton">CSVをダウンロード</button>
             </section>
 
             <section class="panel">
                 <h2>Writer別の集計結果</h2>
+
                 <p id="resultSummary"></p>
 
                 <div class="table-wrapper">
@@ -71,6 +98,7 @@
                                 <th>合計変化</th>
                             </tr>
                         </thead>
+
                         <tbody id="resultTable"></tbody>
                     </table>
                 </div>
