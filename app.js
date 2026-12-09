@@ -183,7 +183,7 @@ analyzeButton.addEventListener("click", async () => {
         }
 
         // Ratedコンテストのみ抽出
-        const ratedHistory = history.filter(
+        const ratedHistory = ratingHistory.filter(
           (item) => item.IsRated === true
         );
 
