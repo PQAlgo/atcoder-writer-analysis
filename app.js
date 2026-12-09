@@ -1,6 +1,7 @@
 
 import init, { analyze } from "./pkg/atcoder_writer_analysis.js";
 
+// DOM
 const usernameInput = document.getElementById("username");
 const recentContestsInput = document.getElementById("recentContests");
 
@@ -14,15 +15,12 @@ const resultSummary = document.getElementById("resultSummary");
 const minContestsInput = document.getElementById("minContests");
 const sortBySelect = document.getElementById("sortBy");
 
+// CSV
 const WRITERS_URL =
     "https://raw.githubusercontent.com/PQAlgo/atcoder-writer-analysis/main/writers.csv";
 
-const RATING_API_URL =
-    "https://kenkoooo.com/atcoder/proxy/users/";
-
 let allResults = [];
 let filteredResults = [];
-
 let wasmInitialized = false;
 
 // HTMLエスケープ
@@ -36,22 +34,9 @@ function escapeHtml(value) {
     })[char]);
 }
 
-// 小数点以下2桁
+// 数値表示
 function formatNumber(value) {
     return Number(value).toFixed(2);
-}
-
-// JSON取得
-async function fetchJson(url) {
-    const response = await fetch(url);
-
-    if (!response.ok) {
-        throw new Error(
-            `データ取得に失敗しました（HTTP ${response.status}）`
-        );
-    }
-
-    return await response.json();
 }
 
 // CSV取得
@@ -69,21 +54,27 @@ async function fetchText(url) {
 
 // レート履歴取得
 async function fetchRatingHistory(username) {
-  const url = `https://kenkoooo.com/atcoder/proxy/users/${encodeURIComponent(username)}/history/json`;
+    const url =
+        `https://kenkoooo.com/atcoder/proxy/users/${encodeURIComponent(username)}/history/json`;
 
-  const response = await fetch(url);
+    const response = await fetch(url);
 
-  if (!response.ok) {
-    throw new Error(`レート履歴の取得に失敗しました: ${response.status}`);
-  }
+    if (!response.ok) {
+        throw new Error(
+            `レート履歴の取得に失敗しました: HTTP ${response.status}`
+        );
+    }
 
-  const data = await response.json();
+    const data = await response.json();
 
-  if (!Array.isArray(data)) {
-    throw new Error("レート履歴の形式が配列ではありません: " + JSON.stringify(data));
-  }
+    if (!Array.isArray(data)) {
+        throw new Error(
+            "レート履歴の形式が配列ではありません: " +
+            JSON.stringify(data)
+        );
+    }
 
-  return data;
+    return data;
 }
 
 // 結果表示
@@ -115,7 +106,6 @@ function renderResults() {
 
     filteredResults.sort((a, b) => {
         const difference = a[key] - b[key];
-
         return descending ? -difference : difference;
     });
 
@@ -153,10 +143,7 @@ analyzeButton.addEventListener("click", async () => {
 
     const rawLimit = Number(recentContestsInput.value);
 
-    if (
-        !Number.isInteger(rawLimit) ||
-        rawLimit < 0
-    ) {
+    if (!Number.isInteger(rawLimit) || rawLimit < 0) {
         statusText.textContent =
             "コンテスト数は0以上の整数を入力してください。";
         return;
@@ -184,7 +171,7 @@ analyzeButton.addEventListener("click", async () => {
 
         // Ratedコンテストのみ抽出
         const ratedHistory = ratingHistory.filter(
-          (item) => item.IsRated === true
+            (item) => item.IsRated === true
         );
 
         if (ratedHistory.length === 0) {
@@ -193,12 +180,29 @@ analyzeButton.addEventListener("click", async () => {
             );
         }
 
+        // 開催日時の新しい順に並べる
+        const sortedHistory = [...ratedHistory].sort(
+            (a, b) => {
+                const dateA = new Date(a.EndedAt).getTime();
+                const dateB = new Date(b.EndedAt).getTime();
+
+                return dateB - dateA;
+            }
+        );
+
         // 直近N回に制限
         // 0なら全期間
         const selectedHistory =
-          rawLimit === 0
-            ? ratedHistory
-            : ratedHistory.slice(0, rawLimit);
+            rawLimit === 0
+                ? sortedHistory
+                : sortedHistory.slice(0, rawLimit);
+
+        console.log(
+            "対象コンテスト:",
+            selectedHistory.map(
+                (item) => item.ContestScreenName
+            )
+        );
 
         statusText.textContent =
             "Rustで分析しています…";
@@ -223,7 +227,7 @@ analyzeButton.addEventListener("click", async () => {
             return;
         }
 
-        // 初期の最低コンテスト数を設定
+        // 初期の最低コンテスト数
         const maxContests = Math.max(
             ...allResults.map((row) => row.contest_count)
         );
@@ -254,7 +258,7 @@ analyzeButton.addEventListener("click", async () => {
     }
 });
 
-// 絞り込み変更
+// 最低コンテスト数変更
 minContestsInput.addEventListener("input", () => {
     if (allResults.length > 0) {
         renderResults();
