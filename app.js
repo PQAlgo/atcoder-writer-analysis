@@ -2,14 +2,17 @@
 import init, { analyze } from "./pkg/atcoder_writer_analysis.js";
 
 const usernameInput = document.getElementById("username");
+const recentContestsInput = document.getElementById("recentContests");
+
 const analyzeButton = document.getElementById("analyzeButton");
 const statusText = document.getElementById("status");
+
 const resultsSection = document.getElementById("resultsSection");
 const resultTable = document.getElementById("resultTable");
 const resultSummary = document.getElementById("resultSummary");
+
 const minContestsInput = document.getElementById("minContests");
 const sortBySelect = document.getElementById("sortBy");
-const downloadButton = document.getElementById("downloadButton");
 
 const WRITERS_URL =
     "https://raw.githubusercontent.com/PQAlgo/atcoder-writer-analysis/main/writers.csv";
@@ -22,6 +25,7 @@ let filteredResults = [];
 
 let wasmInitialized = false;
 
+// HTMLエスケープ
 function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (char) => ({
         "&": "&amp;",
@@ -32,51 +36,66 @@ function escapeHtml(value) {
     })[char]);
 }
 
+// 小数点以下2桁
 function formatNumber(value) {
     return Number(value).toFixed(2);
 }
 
+// JSON取得
 async function fetchJson(url) {
     const response = await fetch(url);
 
     if (!response.ok) {
-        throw new Error(`データ取得に失敗しました（HTTP ${response.status}）`);
+        throw new Error(
+            `データ取得に失敗しました（HTTP ${response.status}）`
+        );
     }
 
     return await response.json();
 }
 
+// CSV取得
 async function fetchText(url) {
     const response = await fetch(url);
 
     if (!response.ok) {
-        throw new Error(`データ取得に失敗しました（HTTP ${response.status}）`);
+        throw new Error(
+            `データ取得に失敗しました（HTTP ${response.status}）`
+        );
     }
 
     return await response.text();
 }
 
+// レート履歴取得
 async function fetchRatingHistory(username) {
     const url =
         `${RATING_API_URL}${encodeURIComponent(username)}/history/json`;
 
-    const data = await fetchJson(url);
+    const history = await fetchJson(url);
 
-    if (!Array.isArray(data)) {
+    if (!Array.isArray(history)) {
         throw new Error("レート履歴の形式が正しくありません。");
     }
 
-    return data;
+    return history;
 }
 
+// 結果表示
 function renderResults() {
-    const minContests = Math.max(1, Number(minContestsInput.value) || 1);
+    const minContests = Math.max(
+        1,
+        Math.floor(Number(minContestsInput.value) || 1)
+    );
+
     const sortBy = sortBySelect.value;
 
+    // 最低コンテスト数で絞り込み
     filteredResults = allResults.filter(
         (row) => row.contest_count >= minContests
     );
 
+    // 並び替え
     const sortKeys = {
         average: "average_delta",
         lossRate: "loss_rate_percent",
@@ -85,13 +104,17 @@ function renderResults() {
     };
 
     const key = sortKeys[sortBy];
-    const descending = sortBy === "lossRate" || sortBy === "count";
+
+    const descending =
+        sortBy === "lossRate" || sortBy === "count";
 
     filteredResults.sort((a, b) => {
         const difference = a[key] - b[key];
+
         return descending ? -difference : difference;
     });
 
+    // テーブル更新
     resultTable.innerHTML = "";
 
     for (const row of filteredResults) {
@@ -113,21 +136,36 @@ function renderResults() {
         `${filteredResults.length}人を表示中（全${allResults.length}人）`;
 }
 
+// 分析ボタン
 analyzeButton.addEventListener("click", async () => {
     const username = usernameInput.value.trim();
 
     if (!username) {
-        statusText.textContent = "AtCoderユーザー名を入力してください。";
+        statusText.textContent =
+            "AtCoderユーザー名を入力してください。";
+        return;
+    }
+
+    const rawLimit = Number(recentContestsInput.value);
+
+    if (
+        !Number.isInteger(rawLimit) ||
+        rawLimit < 0
+    ) {
+        statusText.textContent =
+            "コンテスト数は0以上の整数を入力してください。";
         return;
     }
 
     try {
         analyzeButton.disabled = true;
         resultsSection.hidden = true;
+        allResults = [];
 
-        statusText.textContent = "レート履歴を取得しています…";
+        statusText.textContent =
+            "レート履歴を取得しています…";
 
-        // ユーザーのレート履歴とWriter情報を取得
+        // レート履歴とWriter情報を取得
         const [ratingHistory, writersText] = await Promise.all([
             fetchRatingHistory(username),
             fetchText(WRITERS_URL),
@@ -135,21 +173,39 @@ analyzeButton.addEventListener("click", async () => {
 
         if (ratingHistory.length === 0) {
             throw new Error(
-                "レート履歴が見つかりません。ユーザー名を確認してください。"
+                "レート履歴がありません。ユーザー名を確認してください。"
             );
         }
 
-        statusText.textContent = "分析しています…";
+        // Ratedコンテストのみ抽出
+        const ratedHistory = ratingHistory.filter(
+            (record) => record.IsRated === true
+        );
 
-        // WebAssemblyを初期化
+        if (ratedHistory.length === 0) {
+            throw new Error(
+                "Ratedコンテストの履歴がありません。"
+            );
+        }
+
+        // 直近N回に制限
+        // 0なら全期間
+        const selectedHistory = rawLimit === 0
+            ? ratedHistory
+            : ratedHistory.slice(-rawLimit);
+
+        statusText.textContent =
+            "Rustで分析しています…";
+
+        // WebAssembly初期化
         if (!wasmInitialized) {
             await init();
             wasmInitialized = true;
         }
 
-        // Rust側で集計
+        // Rustで集計
         const resultJson = analyze(
-            JSON.stringify(ratingHistory),
+            JSON.stringify(selectedHistory),
             writersText
         );
 
@@ -161,16 +217,23 @@ analyzeButton.addEventListener("click", async () => {
             return;
         }
 
+        // 初期の最低コンテスト数を設定
         const maxContests = Math.max(
             ...allResults.map((row) => row.contest_count)
         );
 
         minContestsInput.max = String(maxContests);
-        minContestsInput.value = String(Math.min(10, maxContests));
 
+        minContestsInput.value = String(
+            Math.min(10, maxContests)
+        );
+
+        // 結果表示
         resultsSection.hidden = false;
+
         statusText.textContent =
-            `${username} の分析が完了しました。`;
+            `${username} の分析が完了しました。` +
+            `（Rated ${selectedHistory.length} 回を対象）`;
 
         renderResults();
 
@@ -185,60 +248,16 @@ analyzeButton.addEventListener("click", async () => {
     }
 });
 
+// 絞り込み変更
 minContestsInput.addEventListener("input", () => {
     if (allResults.length > 0) {
         renderResults();
     }
 });
 
+// 並び替え変更
 sortBySelect.addEventListener("change", () => {
     if (allResults.length > 0) {
         renderResults();
     }
-});
-
-downloadButton.addEventListener("click", () => {
-    const headers = [
-        "Writer",
-        "Contest",
-        "Loss",
-        "Gain",
-        "Unchanged",
-        "Loss率 (%)",
-        "平均変化",
-        "合計変化",
-    ];
-
-    const rows = filteredResults.map((row) => [
-        row.writer,
-        row.contest_count,
-        row.loss_count,
-        row.gain_count,
-        row.unchanged_count,
-        row.loss_rate_percent,
-        row.average_delta,
-        row.total_delta,
-    ]);
-
-    const csvCell = (value) => {
-        const text = String(value);
-        return `"${text.replaceAll('"', '""')}"`;
-    };
-
-    const csv = [headers, ...rows]
-        .map((row) => row.map(csvCell).join(","))
-        .join("\r\n");
-
-    const blob = new Blob(["\uFEFF", csv], {
-        type: "text/csv;charset=utf-8;",
-    });
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = "writer_rating_analysis.csv";
-    link.click();
-
-    URL.revokeObjectURL(url);
 });
