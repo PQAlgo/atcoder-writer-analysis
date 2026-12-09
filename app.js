@@ -178,8 +178,8 @@ analyzeButton.addEventListener("click", async () => {
         }
 
         // Ratedコンテストのみ抽出
-        const ratedHistory = ratingHistory.filter(
-            (record) => record.IsRated === true
+        const ratedHistory = history.filter(
+          (item) => item.IsRated === true
         );
 
         if (ratedHistory.length === 0) {
@@ -190,9 +190,10 @@ analyzeButton.addEventListener("click", async () => {
 
         // 直近N回に制限
         // 0なら全期間
-        const selectedHistory = rawLimit === 0
+        const selectedHistory =
+          rawLimit === 0
             ? ratedHistory
-            : ratedHistory.slice(-rawLimit);
+            : ratedHistory.slice(0, rawLimit);
 
         statusText.textContent =
             "Rustで分析しています…";
