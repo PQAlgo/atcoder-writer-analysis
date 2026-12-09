@@ -284,7 +284,6 @@ function getSortedResults() {
 
     sorted.sort((a, b) => {
         if (sortBy === "winRate") {
-            // 勝率の降順 = Loss率の昇順
             return (
                 Number(a.loss_rate_percent) -
                 Number(b.loss_rate_percent)
@@ -292,20 +291,22 @@ function getSortedResults() {
         }
 
         let key;
-        let direction;
+        let descending;
 
         if (sortBy === "count") {
             key = "contest_count";
-            direction = -1;
+            descending = true;
         } else if (sortBy === "total") {
             key = "total_delta";
-            direction = -1;
+            descending = true;
         } else {
             key = "average_delta";
-            direction = 1;
+            descending = false;
         }
 
-        return direction * (Number(a[key]) - Number(b[key]));
+        return descending
+            ? Number(b[key]) - Number(a[key])
+            : Number(a[key]) - Number(b[key]);
     });
 
     return sorted;
