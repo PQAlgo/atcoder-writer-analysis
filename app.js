@@ -69,16 +69,21 @@ async function fetchText(url) {
 
 // レート履歴取得
 async function fetchRatingHistory(username) {
-    const url =
-        `${RATING_API_URL}${encodeURIComponent(username)}/history/json`;
+  const url = `https://kenkoooo.com/atcoder/proxy/users/${encodeURIComponent(username)}/history/json`;
 
-    const history = await fetchJson(url);
+  const response = await fetch(url);
 
-    if (!Array.isArray(history)) {
-        throw new Error("レート履歴の形式が正しくありません。");
-    }
+  if (!response.ok) {
+    throw new Error(`レート履歴の取得に失敗しました: ${response.status}`);
+  }
 
-    return history;
+  const data = await response.json();
+
+  if (!Array.isArray(data)) {
+    throw new Error("レート履歴の形式が配列ではありません: " + JSON.stringify(data));
+  }
+
+  return data;
 }
 
 // 結果表示
