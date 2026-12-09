@@ -77,11 +77,13 @@ pub fn analyze(rating_json: &str, writers_csv: &str) -> Result<String, JsValue> 
             continue;
         };
 
+        let mut seen = std::collections::HashSet::new();
+
         // Writer名はカンマまたはセミコロン区切り
         for writer in writers.split([',', ';']) {
             let writer = writer.trim();
-
-            if !writer.is_empty() {
+        
+            if !writer.is_empty() && seen.insert(writer.to_string()) {
                 stats.entry(writer.to_string()).or_default().push(delta);
             }
         }
