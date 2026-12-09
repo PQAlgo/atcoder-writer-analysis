@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -16,20 +17,18 @@
 
     <main class="container">
         <section class="panel">
-            <h2>データ読み込み</h2>
+            <h2>ユーザー情報</h2>
 
-            <label>
-                レート履歴（rating_history.json）
-                <input type="file" id="ratingFile" accept=".json">
-            </label>
+            <label for="username">AtCoderユーザー名</label>
+            <input
+                type="text"
+                id="username"
+                placeholder="例: chokudai"
+                autocomplete="off"
+            >
 
-            <label>
-                Writer情報（writers.csv）
-                <input type="file" id="writersFile" accept=".csv">
-            </label>
-
-            <button id="analyzeButton" disabled>分析する</button>
-            <p id="status">2つのファイルを選択してください。</p>
+            <button id="analyzeButton">分析する</button>
+            <p id="status">AtCoderユーザー名を入力してください。</p>
         </section>
 
         <section id="resultsSection" hidden>
