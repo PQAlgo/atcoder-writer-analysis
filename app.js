@@ -170,9 +170,7 @@ analyzeButton.addEventListener("click", async () => {
         }
 
         // Ratedコンテストのみ抽出
-        const ratedHistory = ratingHistory.filter(
-            (item) => item.IsRated === true
-        );
+        const ratedHistory = ratingHistory.filter(item => item.IsRated === true);
 
         if (ratedHistory.length === 0) {
             throw new Error(
@@ -181,14 +179,9 @@ analyzeButton.addEventListener("click", async () => {
         }
 
         // 開催日時の新しい順に並べる
-        const sortedHistory = [...ratedHistory].sort(
-            (a, b) => {
-                const dateA = new Date(a.EndedAt).getTime();
-                const dateB = new Date(b.EndedAt).getTime();
-
-                return dateB - dateA;
-            }
-        );
+        const selectedHistory = rawLimit === 0
+            ? ratedHistory
+            : ratedHistory.slice(0, rawLimit);
 
         // 直近N回に制限
         // 0なら全期間
