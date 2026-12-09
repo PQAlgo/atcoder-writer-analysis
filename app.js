@@ -156,15 +156,20 @@ analyzeButton.addEventListener("click", async () => {
             throw new Error("Ratedコンテストの履歴がありません。");
         }
 
+        // AHCを除外
+        const algoHistory = ratedHistory.filter(
+            (item) => !item.ContestScreenName.startsWith("ahc")
+        );
+
         // APIの返却順を維持して直近N回を選択
         // 0なら全期間
-        // 開催終了日時の新しい順に並べる
-        const sortedHistory = [...ratedHistory].sort((a, b) => {
+        // 開催終了日時の新しい順
+        const sortedHistory = [...algoHistory].sort((a, b) => {
             return new Date(b.EndTime).getTime()
                  - new Date(a.EndTime).getTime();
         });
         
-        // 直近N回を選択（0なら全期間）
+        // 直近N回（0なら全期間）
         const selectedHistory = rawLimit === 0
             ? sortedHistory
             : sortedHistory.slice(0, rawLimit);
