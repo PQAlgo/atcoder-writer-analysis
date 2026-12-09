@@ -24,24 +24,14 @@ const closeWriterDetailButton = document.getElementById("closeDetailButton");
 const WRITERS_URL =
     "https://raw.githubusercontent.com/PQAlgo/atcoder-writer-analysis/main/writers.csv";
 
+// 状態
 let writersCsv = "";
 let allResults = [];
 let allContestRows = [];
 let ratingHistory = [];
 
-// HTMLエスケープ
-function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, (char) => {
-        const map = {
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;",
-        };
-        return map[char];
-    });
-}
+let isInitialized = false;
+let isAnalyzing = false;
 
 // 数値表示
 function formatNumber(value) {
@@ -66,11 +56,7 @@ function formatRatingChange(value) {
         return "-";
     }
 
-    if (number > 0) {
-        return `+${number}`;
-    }
-
-    return String(number);
+    return number > 0 ? `+${number}` : String(number);
 }
 
 // CSVパーサー
@@ -197,7 +183,7 @@ function buildContestRows(csvText, history) {
         const historyItem = historyMap.get(id);
 
         const writers = (contest.writers || "")
-            .split(",")
+            .split(/[,;]/)
             .map((writer) => writer.trim())
             .filter(Boolean);
 
@@ -235,7 +221,7 @@ function renderWriterDetails(writer) {
     writerDetailSummary.textContent =
         `登録コンテスト数: ${contests.length}`;
 
-    writerContestTable.innerHTML = "";
+    writerContestTable.replaceChildren();
 
     for (const contest of contests) {
         const tr = document.createElement("tr");
@@ -243,7 +229,8 @@ function renderWriterDetails(writer) {
         const contestCell = document.createElement("td");
         const link = document.createElement("a");
 
-        link.href = `https://atcoder.jp/contests/${encodeURIComponent(contest.id)}`;
+        link.href =
+            `https://atcoder.jp/contests/${encodeURIComponent(contest.id)}`;
         link.textContent = contest.name;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
@@ -261,6 +248,7 @@ function renderWriterDetails(writer) {
     }
 
     writerDetailSection.hidden = false;
+
     writerDetailSection.scrollIntoView({
         behavior: "smooth",
         block: "start",
@@ -285,8 +273,8 @@ function getSortedResults() {
     sorted.sort((a, b) => {
         if (sortBy === "winRate") {
             return (
-                Number(a.loss_rate_percent) -
-                Number(b.loss_rate_percent)
+                Number(b.win_rate_percent) -
+                Number(a.win_rate_percent)
             );
         }
 
@@ -316,17 +304,12 @@ function getSortedResults() {
 function renderResults() {
     const sorted = getSortedResults();
 
-    resultTable.innerHTML = "";
+    resultTable.replaceChildren();
 
     for (const row of sorted) {
         const contestCount = Number(row.contest_count) || 0;
-        const lossCount = Number(row.loss_count) || 0;
-        const lossRate = Number(row.loss_rate_percent);
-
-        const winCount = contestCount - lossCount;
-        const winRate = Number.isFinite(lossRate)
-            ? 100 - lossRate
-            : NaN;
+        const winCount = Number(row.gain_count) || 0;
+        const winRate = Number(row.win_rate_percent);
 
         const tr = document.createElement("tr");
 
@@ -380,28 +363,64 @@ function renderResults() {
 
 // 初期化
 async function initialize() {
+    analyzeButton.disabled = true;
     status.textContent = "初期化中...";
 
     try {
         await init();
 
-        const response = await fetch(WRITERS_URL);
+        const response = await fetch(WRITERS_URL, {
+            cache: "no-cache",
+        });
 
         if (!response.ok) {
-            throw new Error("writers.csv の取得に失敗しました");
+            throw new Error(
+                `writers.csv の取得に失敗しました (${response.status})`
+            );
         }
 
         writersCsv = await response.text();
 
+        if (!writersCsv.trim()) {
+            throw new Error("writers.csv が空です");
+        }
+
+        const contests = parseCSV(writersCsv);
+
+        if (
+            contests.length === 0 ||
+            !("contest_id" in contests[0]) ||
+            !("writers" in contests[0])
+        ) {
+            throw new Error("writers.csv の形式が不正です");
+        }
+
+        isInitialized = true;
+        analyzeButton.disabled = false;
+
         status.textContent = "準備完了";
     } catch (error) {
         console.error(error);
-        status.textContent = `初期化エラー: ${error.message}`;
+
+        isInitialized = false;
+        analyzeButton.disabled = true;
+
+        status.textContent =
+            `初期化エラー: ${error.message}`;
     }
 }
 
 // 分析実行
 async function runAnalysis() {
+    if (!isInitialized) {
+        status.textContent = "初期化が完了していません";
+        return;
+    }
+
+    if (isAnalyzing) {
+        return;
+    }
+
     const username = usernameInput.value.trim();
 
     if (!username) {
@@ -409,7 +428,19 @@ async function runAnalysis() {
         return;
     }
 
+    if (!/^[a-zA-Z0-9_-]+$/.test(username)) {
+        status.textContent = "ユーザー名の形式を確認してください";
+        return;
+    }
+
+    const recentLimit = Math.max(
+        0,
+        Math.floor(Number(recentContestsInput.value) || 0)
+    );
+
+    isAnalyzing = true;
     analyzeButton.disabled = true;
+
     resultsSection.hidden = true;
     writerDetailSection.hidden = true;
 
@@ -422,7 +453,9 @@ async function runAnalysis() {
         const response = await fetch(url);
 
         if (!response.ok) {
-            throw new Error("レート履歴の取得に失敗しました");
+            throw new Error(
+                `レート履歴の取得に失敗しました (${response.status})`
+            );
         }
 
         ratingHistory = await response.json();
@@ -436,18 +469,13 @@ async function runAnalysis() {
             .filter((item) => item.IsRated === true)
             .filter((item) => {
                 const id = getContestId(item.ContestScreenName);
-                return !id.startsWith("ahc");
+                return id && !id.startsWith("ahc");
             })
             .sort((a, b) => {
                 return new Date(a.EndTime) - new Date(b.EndTime);
             });
 
         // 直近N件。0なら全件
-        const recentLimit = Math.max(
-            0,
-            Number(recentContestsInput.value) || 0
-        );
-
         const selectedHistory =
             recentLimit === 0
                 ? algoHistory
@@ -464,25 +492,41 @@ async function runAnalysis() {
 
         allResults = JSON.parse(resultJson);
 
+        if (!Array.isArray(allResults)) {
+            throw new Error("分析結果の形式が不正です");
+        }
+
         // 詳細表示用。分析対象の件数制限とは独立して全履歴を使用
         allContestRows = buildContestRows(writersCsv, ratingHistory);
 
         renderResults();
 
-        status.textContent = "分析完了";
+        status.textContent =
+            `分析完了（対象コンテスト数: ${selectedHistory.length}）`;
     } catch (error) {
         console.error(error);
+
         status.textContent = `エラー: ${error.message}`;
     } finally {
-        analyzeButton.disabled = false;
+        isAnalyzing = false;
+        analyzeButton.disabled = !isInitialized;
     }
 }
 
 // イベント
 analyzeButton.addEventListener("click", runAnalysis);
 
-minContestsInput.addEventListener("input", renderResults);
-sortByInput.addEventListener("change", renderResults);
+minContestsInput.addEventListener("input", () => {
+    if (allResults.length > 0) {
+        renderResults();
+    }
+});
+
+sortByInput.addEventListener("change", () => {
+    if (allResults.length > 0) {
+        renderResults();
+    }
+});
 
 closeWriterDetailButton.addEventListener("click", () => {
     writerDetailSection.hidden = true;
