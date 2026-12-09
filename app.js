@@ -299,7 +299,7 @@ function getSortedResults() {
             direction = -1;
         } else if (sortBy === "total") {
             key = "total_delta";
-            direction = 1;
+            direction = -1;
         } else {
             key = "average_delta";
             direction = 1;
