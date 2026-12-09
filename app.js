@@ -158,9 +158,16 @@ analyzeButton.addEventListener("click", async () => {
 
         // APIの返却順を維持して直近N回を選択
         // 0なら全期間
+        // 開催終了日時の新しい順に並べる
+        const sortedHistory = [...ratedHistory].sort((a, b) => {
+            return new Date(b.EndTime).getTime()
+                 - new Date(a.EndTime).getTime();
+        });
+        
+        // 直近N回を選択（0なら全期間）
         const selectedHistory = rawLimit === 0
-            ? ratedHistory
-            : ratedHistory.slice(0, rawLimit);
+            ? sortedHistory
+            : sortedHistory.slice(0, rawLimit);
 
         console.log(
             "対象コンテスト:",
