@@ -18,7 +18,7 @@ const writerDetailSection = document.getElementById("writerDetailSection");
 const writerDetailTitle = document.getElementById("writerDetailTitle");
 const writerDetailSummary = document.getElementById("writerDetailSummary");
 const writerContestTable = document.getElementById("writerContestTable");
-const closeWriterDetailButton = document.getElementById("closeWriterDetail");
+const closeWriterDetailButton = document.getElementById("closeDetailButton");
 
 // 公開CSV
 const WRITERS_URL =
@@ -180,7 +180,6 @@ function getRatingChange(historyItem) {
 // 全コンテスト一覧を構築
 function buildContestRows(csvText, history) {
     const contests = parseCSV(csvText);
-
     const historyMap = new Map();
 
     for (const item of history) {
@@ -293,16 +292,20 @@ function getSortedResults() {
         }
 
         let key;
+        let direction;
 
         if (sortBy === "count") {
             key = "contest_count";
+            direction = -1;
         } else if (sortBy === "total") {
             key = "total_delta";
+            direction = 1;
         } else {
             key = "average_delta";
+            direction = 1;
         }
 
-        return Number(b[key]) - Number(a[key]);
+        return direction * (Number(a[key]) - Number(b[key]));
     });
 
     return sorted;
@@ -317,9 +320,12 @@ function renderResults() {
     for (const row of sorted) {
         const contestCount = Number(row.contest_count) || 0;
         const lossCount = Number(row.loss_count) || 0;
+        const lossRate = Number(row.loss_rate_percent);
 
         const winCount = contestCount - lossCount;
-        const winRate = 100 - Number(row.loss_rate_percent);
+        const winRate = Number.isFinite(lossRate)
+            ? 100 - lossRate
+            : NaN;
 
         const tr = document.createElement("tr");
 
@@ -343,7 +349,9 @@ function renderResults() {
         winCountCell.textContent = String(winCount);
 
         const winRateCell = document.createElement("td");
-        winRateCell.textContent = `${formatNumber(winRate)}%`;
+        winRateCell.textContent = Number.isFinite(winRate)
+            ? `${formatNumber(winRate)}%`
+            : "-";
 
         const averageCell = document.createElement("td");
         averageCell.textContent = formatNumber(row.average_delta);
@@ -396,7 +404,7 @@ async function runAnalysis() {
     const username = usernameInput.value.trim();
 
     if (!username) {
-        status.textContent = "ユーザー名を入力してください";
+        status.textContent = "AtCoderユーザー名を入力してください";
         return;
     }
 
