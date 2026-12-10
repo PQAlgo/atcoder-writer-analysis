@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -85,26 +86,6 @@
                         取得済みの全レート履歴から再分析します。
                     </small>
                 </div>
-                
-                <div class="input-group">
-                    <label for="sortBy">
-                        並び替え
-                    </label>
-                    <select id="sortBy">
-                        <option value="winRate">
-                            勝率
-                        </option>
-                        <option value="count">
-                            コンテスト数
-                        </option>
-                        <option value="total">
-                            レート増減合計
-                        </option>
-                        <option value="average">
-                            平均レート増減
-                        </option>
-                    </select>
-                </div>
 
             </div>
 
@@ -115,11 +96,31 @@
                     <thead>
                         <tr>
                             <th>Writer</th>
-                            <th>参加数</th>
-                            <th>勝ち数</th>
-                            <th>勝率</th>
-                            <th>平均レート増減</th>
-                            <th>合計レート増減</th>
+                            <th>
+                                <button type="button" class="sort-button" data-sort="count">
+                                    参加数
+                                </button>
+                            </th>
+                            <th>
+                                <button type="button" class="sort-button" data-sort="wins">
+                                    勝ち数
+                                </button>
+                            </th>
+                            <th>
+                                <button type="button" class="sort-button" data-sort="winRate">
+                                    勝率
+                                </button>
+                            </th>
+                            <th>
+                                <button type="button" class="sort-button" data-sort="average">
+                                    平均レート増減
+                                </button>
+                            </th>
+                            <th>
+                                <button type="button" class="sort-button" data-sort="total">
+                                    合計レート増減
+                                </button>
+                            </th>
                         </tr>
                     </thead>
 
