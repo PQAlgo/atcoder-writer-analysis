@@ -1,4 +1,3 @@
-
 import init, { analyze } from "./pkg/atcoder_writer_analysis.js";
 
 // DOM
@@ -29,9 +28,11 @@ let writersCsv = "";
 let allResults = [];
 let allContestRows = [];
 let ratingHistory = [];
+let algoHistory = [];
 
 let isInitialized = false;
 let isAnalyzing = false;
+let hasLoadedHistory = false;
 
 // 数値表示
 function formatNumber(value) {
@@ -80,7 +81,10 @@ function parseCSV(text) {
         } else if (char === "," && !quoted) {
             row.push(cell);
             cell = "";
-        } else if ((char === "\n" || char === "\r") && !quoted) {
+        } else if (
+            (char === "\n" || char === "\r") &&
+            !quoted
+        ) {
             if (char === "\r" && next === "\n") {
                 i++;
             }
@@ -133,9 +137,9 @@ function getContestId(value) {
 
     id = id.replace(/^https?:\/\//, "");
     id = id.split("/")[0];
-    id = id.split(".")[0];
     id = id.split("?")[0];
     id = id.split("#")[0];
+    id = id.split(".")[0];
 
     return id;
 }
@@ -361,6 +365,40 @@ function renderResults() {
     resultsSection.hidden = false;
 }
 
+// 保持済みの履歴から分析
+function analyzeHistory() {
+    const recentLimit = Math.max(
+        0,
+        Math.floor(Number(recentContestsInput.value) || 0)
+    );
+
+    // 直近N件。0なら全件
+    const selectedHistory =
+        recentLimit === 0
+            ? algoHistory
+            : algoHistory.slice(-recentLimit);
+
+    status.textContent =
+        `分析中...（対象コンテスト数: ${selectedHistory.length}）`;
+
+    // Rust/WASMで分析
+    const resultJson = analyze(
+        JSON.stringify(selectedHistory),
+        writersCsv
+    );
+
+    allResults = JSON.parse(resultJson);
+
+    if (!Array.isArray(allResults)) {
+        throw new Error("分析結果の形式が不正です");
+    }
+
+    renderResults();
+
+    status.textContent =
+        `分析完了（対象コンテスト数: ${selectedHistory.length}）`;
+}
+
 // 初期化
 async function initialize() {
     analyzeButton.disabled = true;
@@ -410,7 +448,7 @@ async function initialize() {
     }
 }
 
-// 分析実行
+// 全履歴を取得して分析
 async function runAnalysis() {
     if (!isInitialized) {
         status.textContent = "初期化が完了していません";
@@ -433,16 +471,13 @@ async function runAnalysis() {
         return;
     }
 
-    const recentLimit = Math.max(
-        0,
-        Math.floor(Number(recentContestsInput.value) || 0)
-    );
-
     isAnalyzing = true;
     analyzeButton.disabled = true;
 
     resultsSection.hidden = true;
     writerDetailSection.hidden = true;
+
+    hasLoadedHistory = false;
 
     try {
         status.textContent = "レート履歴を取得中...";
@@ -465,7 +500,7 @@ async function runAnalysis() {
         }
 
         // Writer分析用: ratedコンテストのみ、AHCは除外
-        const algoHistory = ratingHistory
+        algoHistory = ratingHistory
             .filter((item) => item.IsRated === true)
             .filter((item) => {
                 const id = getContestId(item.ContestScreenName);
@@ -475,37 +510,17 @@ async function runAnalysis() {
                 return new Date(a.EndTime) - new Date(b.EndTime);
             });
 
-        // 直近N件。0なら全件
-        const selectedHistory =
-            recentLimit === 0
-                ? algoHistory
-                : algoHistory.slice(-recentLimit);
-
-        status.textContent =
-            `分析中...（対象コンテスト数: ${selectedHistory.length}）`;
-
-        // Rust/WASMで分析
-        const resultJson = analyze(
-            JSON.stringify(selectedHistory),
-            writersCsv
-        );
-
-        allResults = JSON.parse(resultJson);
-
-        if (!Array.isArray(allResults)) {
-            throw new Error("分析結果の形式が不正です");
-        }
-
-        // 詳細表示用。分析対象の件数制限とは独立して全履歴を使用
+        // 詳細表示用。全履歴を使用
         allContestRows = buildContestRows(writersCsv, ratingHistory);
 
-        renderResults();
+        hasLoadedHistory = true;
 
-        status.textContent =
-            `分析完了（対象コンテスト数: ${selectedHistory.length}）`;
+        // 現在の設定で分析
+        analyzeHistory();
     } catch (error) {
         console.error(error);
 
+        hasLoadedHistory = false;
         status.textContent = `エラー: ${error.message}`;
     } finally {
         isAnalyzing = false;
@@ -514,20 +529,40 @@ async function runAnalysis() {
 }
 
 // イベント
+
+// 分析ボタン
 analyzeButton.addEventListener("click", runAnalysis);
 
+// 直近コンテスト数の変更
+// APIから再取得せず、保持済みの履歴で再分析
+recentContestsInput.addEventListener("input", () => {
+    if (!hasLoadedHistory || isAnalyzing) {
+        return;
+    }
+
+    try {
+        analyzeHistory();
+    } catch (error) {
+        console.error(error);
+        status.textContent = `エラー: ${error.message}`;
+    }
+});
+
+// 最低コンテスト数
 minContestsInput.addEventListener("input", () => {
     if (allResults.length > 0) {
         renderResults();
     }
 });
 
+// 並び替え
 sortByInput.addEventListener("change", () => {
     if (allResults.length > 0) {
         renderResults();
     }
 });
 
+// Writer詳細を閉じる
 closeWriterDetailButton.addEventListener("click", () => {
     writerDetailSection.hidden = true;
 });
