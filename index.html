@@ -29,26 +29,9 @@
                 <input
                     type="text"
                     id="username"
-                    placeholder="例: tourist"
+                    placeholder="例: lp_ql"
                     autocomplete="off"
                 >
-            </div>
-
-            <div class="input-group">
-                <label for="recentContests">
-                    分析対象の直近コンテスト数（0で全期間）
-                </label>
-                <input
-                    type="number"
-                    id="recentContests"
-                    min="0"
-                    step="1"
-                    value="0"
-                >
-                <small>
-                    最初に全レート履歴を取得します。
-                    取得後はこの数値を変更するだけで再分析できます。
-                </small>
             </div>
 
             <button
@@ -87,6 +70,22 @@
                     >
                 </div>
 
+                <div class="input-group">
+                    <label for="recentContests">
+                        分析対象の直近コンテスト数（0で全期間）
+                    </label>
+                    <input
+                        type="number"
+                        id="recentContests"
+                        min="0"
+                        step="1"
+                        value="0"
+                    >
+                    <small>
+                        取得済みの全レート履歴から再分析します。
+                    </small>
+                </div>
+                
                 <div class="input-group">
                     <label for="sortBy">
                         並び替え
