@@ -1,189 +1,182 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AtCoderのWriterごとのコンテスト成績を分析するツール">
     <title>AtCoder Writer Analysis</title>
     <link rel="stylesheet" href="./style.css">
 </head>
-<body>
-    <main class="container">
-        <header>
-            <h1>AtCoder Writer Analysis</h1>
-            <p>Writerごとに、自分のレート変化を分析します。</p>
-        </header>
 
+<body>
+    <header>
+        <div class="container">
+            <h1>AtCoder Writer Analysis</h1>
+            <p>AtCoderのWriterごとの勝率・レート変動を分析します。</p>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- 入力 -->
         <section class="panel">
-            <h2>データ読み込み</h2>
+            <h2>ユーザー情報</h2>
 
             <div class="input-group">
-                <label for="username">AtCoderユーザー名</label>
+                <label for="username">
+                    AtCoderユーザー名
+                </label>
                 <input
                     type="text"
                     id="username"
-                    placeholder="例: lp_ql"
+                    placeholder="例: tourist"
+                    autocomplete="off"
                 >
             </div>
 
             <div class="input-group">
                 <label for="recentContests">
                     分析対象の直近コンテスト数（0で全期間）
-                    <small>ABC487までが対象です</small>
                 </label>
                 <input
                     type="number"
                     id="recentContests"
                     min="0"
+                    step="1"
                     value="0"
                 >
+                <small>
+                    最初に全レート履歴を取得します。
+                    取得後はこの数値を変更するだけで再分析できます。
+                </small>
             </div>
 
-            <button id="analyzeButton">分析する</button>
-            <p id="status">AtCoderユーザー名を入力してください。</p>
+            <button
+                type="button"
+                id="analyzeButton"
+                disabled
+            >
+                分析する
+            </button>
+
+            <p id="status" role="status">
+                初期化中...
+            </p>
         </section>
 
-        <section id="resultsSection" hidden>
-            <section class="panel">
-                <h2>集計条件</h2>
+        <!-- 分析結果 -->
+        <section
+            id="resultsSection"
+            class="panel"
+            hidden
+        >
+            <h2>分析結果</h2>
 
-                <div class="controls">
-                    <div class="input-group">
-                        <label for="minContests">最低コンテスト数</label>
-                        <input
-                            type="number"
-                            id="minContests"
-                            min="1"
-                            value="1"
-                        >
-                    </div>
+            <div class="filter-area">
 
-                    <div class="input-group">
-                        <label for="sortBy">並び替え</label>
-                        <select id="sortBy">
-                            <option value="average">平均変化（昇順）</option>
-                            <option value="winRate">勝率（降順）</option>
-                            <option value="count">参加数（降順）</option>
-                            <option value="total">合計変化（降順）</option>
-                        </select>
-                    </div>
-                </div>
-            </section>
-
-            <section class="panel">
-                <h2>Writer別の集計結果</h2>
-                <p id="resultSummary"></p>
-
-                <div class="table-wrapper">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Writer</th>
-                                <th>Contest</th>
-                                <th>勝ち数</th>
-                                <th>勝率</th>
-                                <th>平均変化</th>
-                                <th>合計変化</th>
-                            </tr>
-                        </thead>
-                        <tbody id="resultTable"></tbody>
-                    </table>
-                </div>
-            </section>
-
-            <section id="writerDetailSection" class="panel" hidden>
-                <div class="detail-header">
-                    <div>
-                        <h2 id="writerDetailTitle">Writerの詳細</h2>
-                        <p id="writerDetailSummary"></p>
-                    </div>
-                    <button
-                        id="closeDetailButton"
-                        class="secondary-button"
-                        type="button"
+                <div class="input-group">
+                    <label for="minContests">
+                        最低コンテスト数
+                    </label>
+                    <input
+                        type="number"
+                        id="minContests"
+                        min="0"
+                        step="1"
+                        value="0"
                     >
-                        閉じる
-                    </button>
                 </div>
 
-                <div class="table-wrapper">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>コンテスト</th>
-                                <th>開催ID</th>
-                                <th>レート増減</th>
-                            </tr>
-                        </thead>
-                        <tbody id="writerContestTable"></tbody>
-                    </table>
+                <div class="input-group">
+                    <label for="sortBy">
+                        並び替え
+                    </label>
+                    <select id="sortBy">
+                        <option value="winRate">
+                            勝率が高い順
+                        </option>
+                        <option value="count">
+                            コンテスト数が多い順
+                        </option>
+                        <option value="total">
+                            レート増減合計が大きい順
+                        </option>
+                        <option value="average">
+                            平均レート増減が小さい順
+                        </option>
+                    </select>
                 </div>
-            </section>
+
+            </div>
+
+            <p id="resultSummary"></p>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Writer</th>
+                            <th>参加数</th>
+                            <th>勝ち数</th>
+                            <th>勝率</th>
+                            <th>平均レート増減</th>
+                            <th>合計レート増減</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="resultTable">
+                    </tbody>
+                </table>
+            </div>
         </section>
+
+        <!-- Writer詳細 -->
+        <section
+            id="writerDetailSection"
+            class="panel"
+            hidden
+        >
+            <div class="section-heading">
+                <div>
+                    <h2 id="writerDetailTitle">
+                        Writerの参加コンテスト
+                    </h2>
+                    <p id="writerDetailSummary"></p>
+                </div>
+
+                <button
+                    type="button"
+                    id="closeDetailButton"
+                    class="secondary-button"
+                >
+                    閉じる
+                </button>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>コンテスト名</th>
+                            <th>コンテストID</th>
+                            <th>レート増減</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="writerContestTable">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
     </main>
 
-    <footer class="site-footer">
-        <details>
-            <summary>このサイトについて</summary>
-
-            <div class="footer-content">
-                <h3>このサービスについて</h3>
-                <p>
-                    本サイトはAtCoderの非公式サービスです。
-                    AtCoderおよびその運営とは一切関係ありません。
-                </p>
-
-                <h3>免責事項</h3>
-                <ul>
-                    <li>本サイトの分析結果は参考値であり、正確性や完全性を保証するものではありません。</li>
-                    <li>データの取得状況や分析方法によって、実際の結果と異なる場合があります。</li>
-                    <li>本サイトの利用によって生じたいかなる損害についても、開発者は責任を負いません。</li>
-                </ul>
-
-                <h3>データの取得元</h3>
-                <ul>
-                    <li>
-                        レート履歴：
-                        <a href="https://kenkoooo.com/atcoder/"
-                           target="_blank"
-                           rel="noopener noreferrer">
-                            AtCoder Problems
-                        </a>
-                        のProxy API
-                    </li>
-                    <li>
-                        Writer情報：
-                        <a href="https://atcoder.jp/posts/"
-                           target="_blank"
-                           rel="noopener noreferrer">
-                            AtCoderの記事アーカイブ
-                        </a>
-                        に掲載されているコンテスト告知
-                    </li>
-                </ul>
-
-                <h3>お問い合わせ・不具合報告</h3>
-                <p>
-                    不具合の報告や改善要望は
-                    <a href="https://github.com/PQAlgo/atcoder-writer-analysis/issues"
-                       target="_blank"
-                       rel="noopener noreferrer">
-                        GitHub Issues
-                    </a>
-                    または
-                    <a href="https://x.com/lp_ql_b"
-                       target="_blank"
-                       rel="noopener noreferrer">
-                        X（@lp_ql_b）
-                    </a>
-                    までお願いします。
-                </p>
-            </div>
-        </details>
-
-        <p class="copyright">
-            © 2026 AtCoder Writer Analysis
-        </p>
+    <footer>
+        <div class="container">
+            <p>
+                AtCoder Writer Analysis
+            </p>
+        </div>
     </footer>
 
     <script type="module" src="./app.js"></script>
