@@ -293,7 +293,7 @@ function getSortedResults() {
             descending = true;
         } else {
             key = "average_delta";
-            descending = false;
+            descending = true;
         }
 
         return descending
